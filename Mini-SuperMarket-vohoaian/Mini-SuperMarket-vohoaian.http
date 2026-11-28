@@ -1,0 +1,6 @@
+@Mini_SuperMarket_vohoaian_HostAddress = http://localhost:5082
+
+GET {{Mini_SuperMarket_vohoaian_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
