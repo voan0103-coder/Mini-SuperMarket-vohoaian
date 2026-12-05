@@ -5,20 +5,35 @@ namespace MiniSupermarket.WinForms
 {
     public partial class FormCustomerManagement : Form
     {
-        // Kết nối đến API /api/customers (Port 7246 khớp với launchSettings.json của API)
-        private static readonly HttpClient _client = new HttpClient
-        {
-            BaseAddress = new Uri("https://localhost:7246/api/")
-        };
-
         public FormCustomerManagement()
         {
             InitializeComponent();
         }
 
-        // Tự động tải danh sách khách hàng khi mở Form
+        // Cấu hình HttpClient có gắn kèm Bearer Token bảo mật
+        private HttpClient GetAuthenticatedClient()
+        {
+            return ApiClientService.CreateAuthenticatedClient();
+        }
+
+        // Tự động tải danh sách khách hàng và phân quyền giao diện khi mở Form
         private async void FormCustomerManagement_Load(object sender, EventArgs e)
         {
+            // Phân quyền giao diện: Chỉ Admin mới được phép thao tác nút Xóa khách hàng
+            if (SessionManager.CurrentRole != "Admin")
+            {
+                btnDelete.Enabled = false;
+                btnDelete.Text = "Xóa (Chỉ Admin)";
+            }
+            else
+            {
+                btnDelete.Enabled = true;
+                btnDelete.Text = "Xóa";
+            }
+
+            // Hiển thị thông tin vai trò đang đăng nhập trên tiêu đề Form
+            this.Text = $"Quản lý Khách hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
+
             if (cboMembershipRank.Items.Count > 0 && cboMembershipRank.SelectedIndex < 0)
             {
                 cboMembershipRank.SelectedIndex = 0;
@@ -31,12 +46,26 @@ namespace MiniSupermarket.WinForms
         {
             try
             {
-                var customers = await _client.GetFromJsonAsync<List<CustomerDto>>("customers");
-                dgvCustomers.DataSource = customers;
+                using var client = GetAuthenticatedClient();
+                var response = await client.GetAsync("customers");
+                if (response.IsSuccessStatusCode)
+                {
+                    var customers = await response.Content.ReadFromJsonAsync<List<CustomerDto>>();
+                    dgvCustomers.DataSource = customers;
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Không thể tải danh sách khách hàng!");
+                    MessageBox.Show(err, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (HttpRequestException)
+            {
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246). Vui lòng kiểm tra Server!", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi kết nối Server: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -64,7 +93,12 @@ namespace MiniSupermarket.WinForms
         // Nút THÊM MỚI (CREATE)
         private async void btnAdd_Click(object sender, EventArgs e)
         {
-            int.TryParse(txtRewardPoints.Text, out int points);
+            if (!int.TryParse(txtRewardPoints.Text.Trim(), out int points))
+            {
+                MessageBox.Show("Điểm tích lũy phải là số nguyên hợp lệ!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             var newCustomer = new
             {
                 CustomerName = txtCustomerName.Text.Trim(),
@@ -74,16 +108,29 @@ namespace MiniSupermarket.WinForms
                 MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
             };
 
-            var response = await _client.PostAsJsonAsync("customers", newCustomer);
-            if (response.IsSuccessStatusCode)
+            try
             {
-                MessageBox.Show("Thêm khách hàng mới thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadCustomersAsync();
-                ClearInputs();
+                using var client = GetAuthenticatedClient();
+                var response = await client.PostAsJsonAsync("customers", newCustomer);
+                if (response.IsSuccessStatusCode)
+                {
+                    MessageBox.Show("Thêm khách hàng mới thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await LoadCustomersAsync();
+                    ClearInputs();
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Thêm mới khách hàng thất bại!");
+                    MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
-            else
+            catch (HttpRequestException)
             {
-                MessageBox.Show("Thêm mới thất bại! Kiểm tra lại thông tin hoặc số điện thoại bị trùng.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -96,8 +143,13 @@ namespace MiniSupermarket.WinForms
                 return;
             }
 
+            if (!int.TryParse(txtRewardPoints.Text.Trim(), out int points))
+            {
+                MessageBox.Show("Điểm tích lũy phải là số nguyên hợp lệ!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             int id = int.Parse(txtCustomerId.Text);
-            int.TryParse(txtRewardPoints.Text, out int points);
             var updateCustomer = new
             {
                 CustomerId = id,
@@ -108,16 +160,29 @@ namespace MiniSupermarket.WinForms
                 MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
             };
 
-            var response = await _client.PutAsJsonAsync($"customers/{id}", updateCustomer);
-            if (response.IsSuccessStatusCode)
+            try
             {
-                MessageBox.Show("Cập nhật khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadCustomersAsync();
-                ClearInputs();
+                using var client = GetAuthenticatedClient();
+                var response = await client.PutAsJsonAsync($"customers/{id}", updateCustomer);
+                if (response.IsSuccessStatusCode)
+                {
+                    MessageBox.Show("Cập nhật khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await LoadCustomersAsync();
+                    ClearInputs();
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Cập nhật khách hàng thất bại!");
+                    MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
-            else
+            catch (HttpRequestException)
             {
-                MessageBox.Show("Cập nhật thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -134,16 +199,29 @@ namespace MiniSupermarket.WinForms
             var confirm = MessageBox.Show($"Bạn có chắc muốn xóa khách hàng ID = {id}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm == DialogResult.Yes)
             {
-                var response = await _client.DeleteAsync($"customers/{id}");
-                if (response.IsSuccessStatusCode)
+                try
                 {
-                    MessageBox.Show("Xóa khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    await LoadCustomersAsync();
-                    ClearInputs();
+                    using var client = GetAuthenticatedClient();
+                    var response = await client.DeleteAsync($"customers/{id}");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        MessageBox.Show("Xóa khách hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        await LoadCustomersAsync();
+                        ClearInputs();
+                    }
+                    else
+                    {
+                        string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Xóa khách hàng thất bại!");
+                        MessageBox.Show(err, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
                 }
-                else
+                catch (HttpRequestException)
                 {
-                    MessageBox.Show("Xóa thất bại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -160,12 +238,26 @@ namespace MiniSupermarket.WinForms
 
             try
             {
-                var result = await _client.GetFromJsonAsync<List<CustomerDto>>($"customers/search?keyword={Uri.EscapeDataString(keyword)}");
-                dgvCustomers.DataSource = result;
+                using var client = GetAuthenticatedClient();
+                var response = await client.GetAsync($"customers/search?keyword={Uri.EscapeDataString(keyword)}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<List<CustomerDto>>();
+                    dgvCustomers.DataSource = result;
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Không tìm thấy khách hàng phù hợp!");
+                    MessageBox.Show(err, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
-            catch (Exception)
+            catch (HttpRequestException)
             {
-                MessageBox.Show("Không tìm thấy khách hàng phù hợp!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
