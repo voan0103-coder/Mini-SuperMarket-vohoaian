@@ -60,17 +60,17 @@ Mini-SuperMarket-hotensinhvien/
   * Quản trị viên (`Admin`): `admin` / `123456`
   * Thu ngân (`Cashier`): `cashier` / `123456`
 * **Phân quyền Backend (`[Authorize]`):**
-  * `CategoriesController`: Yêu cầu đăng nhập hợp lệ (`[Authorize]`), có endpoint riêng `/api/categories/admin-dashboard` (`Admin`) và `/api/categories/staff-pos` (`Admin,Cashier`).
+  * `CategoriesController`: Yêu cầu đăng nhập hợp lệ (`[Authorize]`), có endpoint riêng `/api/categories/admin-dashboard` (`Admin`) và `/api/categories/staff-pos` (`Admin,Cashier`). Riêng thao tác Xóa danh mục (`DELETE /api/Categories/{id}`) chỉ cho phép `Admin` (`[Authorize(Roles = "Admin")]`).
   * `CustomersController`: Cho phép `Admin,Cashier` Xem/Tìm/Thêm/Sửa; chỉ `Admin` được phép Xóa (`[Authorize(Roles = "Admin")]`).
 * **Xác thực dữ liệu (`Data Annotations`):** `Customer.cs` sử dụng `[Required]`, `[StringLength]`, `[RegularExpression]` (SĐT 10 số bắt đầu bằng `0`), `[Range]` (0 – 1.000.000) cho `RewardPoints`.
-* **Phía WinForms Client:** Khởi chạy từ `FormLogin` → `FormMain` (điều hướng Quản lý danh mục / Quản lý khách hàng / Đăng xuất / Thoát), lưu Token vào `SessionManager`, tự động đính kèm `Authorization: Bearer <token>` và khóa nút Xóa (`Xóa (Chỉ Admin)`) khi đăng nhập bằng tài khoản `Cashier`.
+* **Phía WinForms Client:** Khởi chạy từ `FormLogin` → `FormMain` (điều hướng Quản lý danh mục / Quản lý khách hàng / Đăng xuất / Thoát), lưu Token vào `SessionManager`, tự động đính kèm `Authorization: Bearer <token>` và khóa nút Xóa (`Xóa (Chỉ Admin)`) trên cả `FormCategoryManagement` lẫn `FormCustomerManagement` khi đăng nhập bằng tài khoản `Cashier`.
 
 ### Kịch bản kiểm thử HTTP (Swagger / API)
 * Chưa đăng nhập gọi `GET /api/Categories` hoặc `GET /api/Customers` → `401 Unauthorized`
 * Đăng nhập sai tài khoản/mật khẩu `POST /api/Auth/login` → `401 Unauthorized`
 * Đăng nhập đúng (`admin` hoặc `cashier`) → `200 OK` kèm JWT Token
-* `Cashier` gọi `GET /api/Categories/staff-pos` → `200 OK`; gọi `GET /api/Categories/admin-dashboard` hoặc `DELETE /api/Customers/{id}` → `403 Forbidden`
-* `Admin` gọi `GET /api/Categories/admin-dashboard` → `200 OK`; `DELETE /api/Customers/{id}` → `204 NoContent`
+* `Cashier` gọi `GET /api/Categories/staff-pos` → `200 OK`; gọi `GET /api/Categories/admin-dashboard`, `DELETE /api/Categories/{id}` hoặc `DELETE /api/Customers/{id}` → `403 Forbidden`
+* `Admin` gọi `GET /api/Categories/admin-dashboard` → `200 OK`; `DELETE /api/Categories/{id}` hoặc `DELETE /api/Customers/{id}` → `204 NoContent`
 * Thêm/Sửa khách hàng sai định dạng SĐT hoặc `RewardPoints < 0` → `400 Bad Request`
 🚀 4. Hướng dẫn Chạy và Kiểm thử Dự án
 Cách chạy đồng thời cả 2 Project trên Visual Studio

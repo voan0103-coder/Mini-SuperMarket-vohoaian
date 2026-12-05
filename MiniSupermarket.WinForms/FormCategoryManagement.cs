@@ -16,10 +16,21 @@ namespace MiniSupermarket.WinForms
             return ApiClientService.CreateAuthenticatedClient();
         }
 
-        // Sự kiện Form vừa bật lên: Tự động tải dữ liệu từ API lên bảng
+        // Sự kiện Form vừa bật lên: Phân quyền giao diện và tự động tải dữ liệu từ API lên bảng
         private async void FormCategoryManagement_Load(object sender, EventArgs e)
         {
-            this.Text = $"Quản lý Danh mục Nhóm hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
+            if (SessionManager.CurrentRole != "Admin")
+            {
+                btnDelete.Enabled = false;
+                btnDelete.Text = "Xóa (Chỉ Admin)";
+            }
+            else
+            {
+                btnDelete.Enabled = true;
+                btnDelete.Text = "Xóa";
+            }
+
+            this.Text = $"Quản lý Danh mục - Quyền hiện tại: {SessionManager.CurrentRole}";
             await LoadDataAsync();
         }
 
@@ -150,6 +161,12 @@ namespace MiniSupermarket.WinForms
         // Nút XÓA (DELETE): Gửi request DELETE lên Web API theo ID
         private async void btnDelete_Click(object sender, EventArgs e)
         {
+            if (SessionManager.CurrentRole != "Admin")
+            {
+                MessageBox.Show("Bạn không có quyền xóa danh mục! Chức năng này chỉ dành cho Admin.", "Phân quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrEmpty(txtId.Text))
             {
                 MessageBox.Show("Vui lòng chọn nhóm hàng cần xóa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
