@@ -1,5 +1,5 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Projects.Mini_SuperMarket_vohoaian>("mini-supermarket-vohoaian");
+builder.AddProject<Projects.MiniSupermarket_API>("minisupermarket-api");
 
 builder.Build().Run();
