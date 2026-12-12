@@ -1,0 +1,38 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
+
+namespace MiniSupermarket.API.Models
+{
+    // Lớp biểu diễn thực thể Sản phẩm trong siêu thị mini
+    [Table("Products")]
+    public class Product
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int ProductId { get; set; }
+
+        [Required(ErrorMessage = "Mã vạch sản phẩm không được trống")]
+        [StringLength(50)]
+        public string Barcode { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Tên sản phẩm không được trống")]
+        [StringLength(150)]
+        public string ProductName { get; set; } = string.Empty;
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal Price { get; set; }
+
+        public int StockQuantity { get; set; }
+
+        // Khóa ngoại liên kết tới bảng Categories
+        public int CategoryId { get; set; }
+
+        [ForeignKey(nameof(CategoryId))]
+        public virtual Category? Category { get; set; }
+
+        // Quan hệ 1 - N: Một sản phẩm xuất hiện trong nhiều dòng chi tiết hóa đơn
+        [JsonIgnore]
+        public virtual ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();
+    }
+}

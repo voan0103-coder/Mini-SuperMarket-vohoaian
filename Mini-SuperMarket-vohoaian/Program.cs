@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using MiniSupermarket.API.Data;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,6 +53,14 @@ builder.Services.AddSwaggerGen(options =>
         }
     });
 });
+
+// Lấy chuỗi kết nối từ appsettings.json
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+// Đăng ký DbContext sử dụng MySQL/MariaDB (Pomelo) qua cơ chế Dependency Injection (DI)
+var serverVersion = new MariaDbServerVersion(new Version(10, 4, 32));
+builder.Services.AddDbContext<SupermarketDbContext>(options =>
+    options.UseMySql(connectionString, serverVersion));
 
 var app = builder.Build();
 
