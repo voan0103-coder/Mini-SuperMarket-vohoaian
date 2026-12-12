@@ -125,7 +125,7 @@ namespace MiniSupermarket.WinForms
             // btnDelete
             btnDelete.Location = new Point(320, 140);
             btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(90, 32);
+            btnDelete.Size = new Size(135, 32);
             btnDelete.TabIndex = 11;
             btnDelete.Text = "Xóa";
             btnDelete.UseVisualStyleBackColor = true;
@@ -133,16 +133,16 @@ namespace MiniSupermarket.WinForms
 
             // lblKeyword
             lblKeyword.AutoSize = true;
-            lblKeyword.Location = new Point(440, 148);
+            lblKeyword.Location = new Point(468, 148);
             lblKeyword.Name = "lblKeyword";
             lblKeyword.Size = new Size(57, 15);
             lblKeyword.TabIndex = 12;
             lblKeyword.Text = "Tìm kiếm:";
 
             // txtKeyword
-            txtKeyword.Location = new Point(505, 145);
+            txtKeyword.Location = new Point(530, 145);
             txtKeyword.Name = "txtKeyword";
-            txtKeyword.Size = new Size(185, 23);
+            txtKeyword.Size = new Size(160, 23);
             txtKeyword.TabIndex = 13;
 
             // btnSearch
