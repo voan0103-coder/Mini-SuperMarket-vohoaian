@@ -34,15 +34,17 @@ namespace MiniSupermarket.WinForms
 
         private static readonly HttpClient _client = new HttpClient
         {
-            BaseAddress = ApiBaseAddress
+            BaseAddress = ApiBaseAddress,
+            Timeout = TimeSpan.FromSeconds(15)
         };
 
-        // Tạo HttpClient đã cấu hình BaseAddress và đính kèm Bearer Token
+        // Tạo HttpClient đã cấu hình BaseAddress, Timeout và đính kèm Bearer Token
         public static HttpClient CreateAuthenticatedClient()
         {
             var client = new HttpClient
             {
-                BaseAddress = ApiBaseAddress
+                BaseAddress = ApiBaseAddress,
+                Timeout = TimeSpan.FromSeconds(15)
             };
 
             if (!string.IsNullOrEmpty(SessionManager.JwtToken))

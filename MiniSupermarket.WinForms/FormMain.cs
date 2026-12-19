@@ -17,7 +17,14 @@ namespace MiniSupermarket.WinForms
                 : SessionManager.CurrentRole;
 
             lblUserInfo.Text = $"Tài khoản: {username}   |   Quyền hạn: {role}";
-            this.Text = $"Hệ thống Quản lý Siêu thị Mini - [{role}]";
+            this.Text = $"Siêu thị Mini Family Fresh - [{role}]";
+        }
+
+        // Mở màn hình Bán hàng tại quầy (POS)
+        private void btnPos_Click(object sender, EventArgs e)
+        {
+            using var form = new FormPos();
+            form.ShowDialog(this);
         }
 
         // Mở phân hệ Quản lý danh mục
@@ -27,10 +34,24 @@ namespace MiniSupermarket.WinForms
             form.ShowDialog(this);
         }
 
+        // Mở phân hệ Quản lý sản phẩm
+        private void btnProducts_Click(object sender, EventArgs e)
+        {
+            using var form = new FormProductManagement();
+            form.ShowDialog(this);
+        }
+
         // Mở phân hệ Quản lý khách hàng thân thiết
         private void btnCustomers_Click(object sender, EventArgs e)
         {
             using var form = new FormCustomerManagement();
+            form.ShowDialog(this);
+        }
+
+        // Mở phân hệ Quản lý hóa đơn & chi tiết hóa đơn
+        private void btnOrders_Click(object sender, EventArgs e)
+        {
+            using var form = new FormOrderManagement();
             form.ShowDialog(this);
         }
 

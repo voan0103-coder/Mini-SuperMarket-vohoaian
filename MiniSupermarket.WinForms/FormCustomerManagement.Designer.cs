@@ -46,7 +46,7 @@ namespace MiniSupermarket.WinForms
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(340, 25);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "QUẢN LÝ KHÁCH HÀNG THÂN THIẾT";
+            lblTitle.Text = "QUẢN LÝ KHÁCH HÀNG – FAMILY FRESH";
 
             // lblCustomerId
             lblCustomerId.AutoSize = true;

@@ -181,7 +181,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 1,
-                            Address = "Quận 1, TP. HCM",
+                            Address = "45 Nguyễn Huệ, Phường Sài Gòn, TP. HCM",
                             CustomerName = "Nguyễn Văn A",
                             MembershipRank = "Vàng",
                             PhoneNumber = "0901122334",
@@ -190,7 +190,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 2,
-                            Address = "Quận 3, TP. HCM",
+                            Address = "128 Võ Văn Tần, Phường Bàn Cờ, TP. HCM",
                             CustomerName = "Trần Thị B",
                             MembershipRank = "Bạc",
                             PhoneNumber = "0918877665",
@@ -199,7 +199,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 3,
-                            Address = "Quận Gò Vấp, TP. HCM",
+                            Address = "215 Quang Trung, Phường Gò Vấp, TP. HCM",
                             CustomerName = "Lê Văn C",
                             MembershipRank = "Chuẩn",
                             PhoneNumber = "0983344556",
@@ -208,7 +208,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 4,
-                            Address = "Quận Bình Thạnh, TP. HCM",
+                            Address = "86 Điện Biên Phủ, Phường Gia Định, TP. HCM",
                             CustomerName = "Phạm Hồng Nhung",
                             MembershipRank = "Bạch Kim",
                             PhoneNumber = "0988456789",
@@ -217,7 +217,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 5,
-                            Address = "Quận Phú Nhuận, TP. HCM",
+                            Address = "342 Phan Xích Long, Phường Đức Nhuận, TP. HCM",
                             CustomerName = "Võ Thành Nam",
                             MembershipRank = "Bạc",
                             PhoneNumber = "0909567890",
@@ -226,7 +226,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 6,
-                            Address = "TP. Thủ Đức, TP. HCM",
+                            Address = "102 Võ Văn Ngân, Phường Thủ Đức, TP. HCM",
                             CustomerName = "Hoàng Minh Tuấn",
                             MembershipRank = "Vàng",
                             PhoneNumber = "0912345606",
@@ -235,7 +235,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 7,
-                            Address = "Quận 7, TP. HCM",
+                            Address = "58 Nguyễn Thị Thập, Phường Tân Hưng, TP. HCM",
                             CustomerName = "Đặng Thu Hà",
                             MembershipRank = "Chuẩn",
                             PhoneNumber = "0912345607",
@@ -244,7 +244,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 8,
-                            Address = "Quận Tân Bình, TP. HCM",
+                            Address = "190 Cộng Hòa, Phường Tân Bình, TP. HCM",
                             CustomerName = "Bùi Quang Hải",
                             MembershipRank = "Bạch Kim",
                             PhoneNumber = "0912345608",
@@ -253,7 +253,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 9,
-                            Address = "Quận 10, TP. HCM",
+                            Address = "74 Sư Vạn Hạnh, Phường Hòa Hưng, TP. HCM",
                             CustomerName = "Ngô Thanh Vân",
                             MembershipRank = "Bạc",
                             PhoneNumber = "0912345609",
@@ -262,7 +262,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 10,
-                            Address = "Quận 5, TP. HCM",
+                            Address = "312 Nguyễn Trãi, Phường Chợ Lớn, TP. HCM",
                             CustomerName = "Lý Quốc Khánh",
                             MembershipRank = "Chuẩn",
                             PhoneNumber = "0912345610",
@@ -271,7 +271,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 11,
-                            Address = "Quận Tân Phú, TP. HCM",
+                            Address = "420 Lũy Bán Bích, Phường Phú Thạnh, TP. HCM",
                             CustomerName = "Trương Mỹ Linh",
                             MembershipRank = "Vàng",
                             PhoneNumber = "0912345611",
@@ -280,7 +280,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 12,
-                            Address = "Quận 12, TP. HCM",
+                            Address = "165 Trường Chinh, Phường Đông Hưng Thuận, TP. HCM",
                             CustomerName = "Đỗ Văn Hùng",
                             MembershipRank = "Chuẩn",
                             PhoneNumber = "0912345612",
@@ -289,7 +289,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 13,
-                            Address = "Quận Bình Tân, TP. HCM",
+                            Address = "290 Kinh Dương Vương, Phường An Lạc, TP. HCM",
                             CustomerName = "Phan Thanh Tâm",
                             MembershipRank = "Bạc",
                             PhoneNumber = "0912345613",
@@ -298,7 +298,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 14,
-                            Address = "Quận 4, TP. HCM",
+                            Address = "118 Hoàng Diệu, Phường Xóm Chiếu, TP. HCM",
                             CustomerName = "Vũ Ngọc Diệp",
                             MembershipRank = "Bạch Kim",
                             PhoneNumber = "0912345614",
@@ -307,7 +307,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         new
                         {
                             CustomerId = 15,
-                            Address = "Quận 9, TP. Thủ Đức",
+                            Address = "54 Lê Văn Việt, Phường Tăng Nhơn Phú, TP. HCM",
                             CustomerName = "Mai Xuân Trường",
                             MembershipRank = "Vàng",
                             PhoneNumber = "0912345615",
@@ -854,7 +854,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                             Barcode = "8935001000008",
                             CategoryId = 8,
                             Price = 135000m,
-                            ProductName = "Táo Envy New Zealand hộp 1kg",
+                            ProductName = "Táo Envy New Zealand Family Fresh hộp 1kg",
                             StockQuantity = 40
                         },
                         new
@@ -863,7 +863,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                             Barcode = "8935001000009",
                             CategoryId = 9,
                             Price = 48000m,
-                            ProductName = "Ức gà phi lê CP khay 500g",
+                            ProductName = "Ức gà phi lê Family Fresh khay 500g",
                             StockQuantity = 50
                         },
                         new
@@ -908,7 +908,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                             Barcode = "8935001000014",
                             CategoryId = 14,
                             Price = 22000m,
-                            ProductName = "Bánh mì sandwich Kinh Đô gói 300g",
+                            ProductName = "Bánh mì sandwich Family Fresh gói 300g",
                             StockQuantity = 45
                         },
                         new
@@ -974,7 +974,7 @@ namespace Mini_SuperMarket_vohoaian.Migrations
                         {
                             UserId = 1,
                             CreatedAt = new DateTime(2026, 1, 10, 8, 0, 0, 0, DateTimeKind.Unspecified),
-                            FullName = "Võ Hoài An",
+                            FullName = "Võ Hoài Ân",
                             IsActive = true,
                             PasswordHash = "AQAAAAIAAYagAAAAENzHELQJgBDjaF1rMyQA92F+eLU4nDvY6/XYT4uFE3/7mwn+PhJIO6JaJklt5y8eGw==",
                             PhoneNumber = "0901000001",

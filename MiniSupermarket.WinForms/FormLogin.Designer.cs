@@ -30,7 +30,7 @@ namespace MiniSupermarket.WinForms
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(275, 25);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "ĐĂNG NHẬP HỆ THỐNG SIÊU THỊ";
+            lblTitle.Text = "ĐĂNG NHẬP – SIÊU THỊ MINI FAMILY FRESH";
 
             // lblUser
             lblUser.AutoSize = true;
@@ -85,7 +85,7 @@ namespace MiniSupermarket.WinForms
             MaximizeBox = false;
             Name = "FormLogin";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Đăng nhập - MiniSupermarket";
+            Text = "Đăng nhập – Siêu thị Mini Family Fresh";
             ResumeLayout(false);
             PerformLayout();
         }

@@ -30,7 +30,7 @@ namespace MiniSupermarket.WinForms
                 btnDelete.Text = "Xóa";
             }
 
-            this.Text = $"Quản lý Danh mục - Quyền hiện tại: {SessionManager.CurrentRole}";
+            this.Text = $"Quản lý Nhóm hàng - Family Fresh | Quyền: {SessionManager.CurrentRole}";
             await LoadDataAsync();
         }
 
