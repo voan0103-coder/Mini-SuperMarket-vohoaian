@@ -41,7 +41,7 @@ namespace MiniSupermarket.WinForms
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(340, 25);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "QUẢN LÝ DANH MỤC NHÓM HÀNG";
+            lblTitle.Text = "QUẢN LÝ NHÓM HÀNG – FAMILY FRESH";
 
             // btnOpenCustomers
             btnOpenCustomers.Location = new Point(620, 15);
@@ -169,6 +169,7 @@ namespace MiniSupermarket.WinForms
             // FormCategoryManagement
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
+            AutoScroll = true;
             ClientSize = new Size(800, 480);
             Controls.Add(dgvCategories);
             Controls.Add(btnSearch);

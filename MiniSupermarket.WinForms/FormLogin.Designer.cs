@@ -24,13 +24,14 @@ namespace MiniSupermarket.WinForms
             SuspendLayout();
 
             // lblTitle
-            lblTitle.AutoSize = true;
-            lblTitle.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
-            lblTitle.Location = new Point(55, 22);
+            lblTitle.AutoSize = false;
+            lblTitle.Font = new Font("Segoe UI", 11.5F, FontStyle.Bold);
+            lblTitle.Location = new Point(12, 18);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(275, 25);
+            lblTitle.Size = new Size(416, 30);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "ĐĂNG NHẬP HỆ THỐNG SIÊU THỊ";
+            lblTitle.Text = "ĐĂNG NHẬP – SIÊU THỊ MINI FAMILY FRESH";
+            lblTitle.TextAlign = ContentAlignment.MiddleCenter;
 
             // lblUser
             lblUser.AutoSize = true;
@@ -74,7 +75,7 @@ namespace MiniSupermarket.WinForms
             AcceptButton = btnLogin;
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(384, 226);
+            ClientSize = new Size(440, 226);
             Controls.Add(btnLogin);
             Controls.Add(txtPass);
             Controls.Add(lblPass);
@@ -85,7 +86,7 @@ namespace MiniSupermarket.WinForms
             MaximizeBox = false;
             Name = "FormLogin";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Đăng nhập - MiniSupermarket";
+            Text = "Đăng nhập – Siêu thị Mini Family Fresh";
             ResumeLayout(false);
             PerformLayout();
         }

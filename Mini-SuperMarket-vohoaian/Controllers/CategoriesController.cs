@@ -63,6 +63,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 4. CREATE: Thêm mới nhóm hàng vào MariaDB (POST /api/categories)
         [HttpPost]
+        [Authorize(Roles = "Admin,Warehouse")]
         public async Task<IActionResult> Create([FromBody] Category newCat)
         {
             if (string.IsNullOrWhiteSpace(newCat.CategoryName))
@@ -81,6 +82,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 5. UPDATE: Cập nhật thông tin nhóm hàng trong MariaDB (PUT /api/categories/{id})
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,Warehouse")]
         public async Task<IActionResult> Update(int id, [FromBody] Category updateCat)
         {
             if (string.IsNullOrWhiteSpace(updateCat.CategoryName))
