@@ -8,7 +8,7 @@ namespace MiniSupermarket.API.Controllers
 {
     [Route("api/[controller]")] // Định tuyến cơ sở: /api/products
     [ApiController]
-    [Authorize(Roles = "Admin,Cashier")]
+    [Authorize(Roles = "Admin,Cashier,Warehouse")]
     public class ProductsController : ControllerBase
     {
         private readonly SupermarketDbContext _context;
@@ -88,8 +88,33 @@ namespace MiniSupermarket.API.Controllers
             return Ok(products);
         }
 
+        // 4b. READ BY BARCODE: Tra cứu chính xác sản phẩm theo mã vạch (GET /api/products/barcode/{barcode})
+        [HttpGet("barcode/{barcode}")]
+        [Authorize(Roles = "Admin,Cashier,Warehouse")]
+        public async Task<IActionResult> GetByBarcode(string barcode)
+        {
+            var normalized = barcode?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(normalized))
+            {
+                return BadRequest(new { message = "Vui lòng nhập mã vạch cần tra cứu!" });
+            }
+
+            var product = await _context.Products
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Barcode == normalized);
+
+            if (product == null)
+            {
+                return NotFound(new { message = "Không tìm thấy sản phẩm với mã vạch này!" });
+            }
+
+            return Ok(product);
+        }
+
         // 5. CREATE: Thêm sản phẩm mới vào MariaDB (POST /api/products)
         [HttpPost]
+        [Authorize(Roles = "Admin,Warehouse")]
         public async Task<IActionResult> Create([FromBody] Product newProduct)
         {
             var validationError = ValidateProductInput(newProduct);
@@ -127,6 +152,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 6. UPDATE: Cập nhật thông tin sản phẩm trong MariaDB (PUT /api/products/{id})
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,Warehouse")]
         public async Task<IActionResult> Update(int id, [FromBody] Product updateProduct)
         {
             var product = await _context.Products.FindAsync(id);

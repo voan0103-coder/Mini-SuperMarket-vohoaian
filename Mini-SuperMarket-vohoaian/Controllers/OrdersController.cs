@@ -472,6 +472,66 @@ namespace MiniSupermarket.API.Controllers
                 return StatusCode(500, new { message = "Không thể hủy hóa đơn. Giao dịch đã được hoàn tác an toàn." });
             }
         }
+
+        // 7. QUICK REPORT: Báo cáo nhanh doanh thu & sản phẩm bán chạy trong ngày (GET /api/orders/quick-report?date=yyyy-MM-dd)
+        [HttpGet("quick-report")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetQuickReport([FromQuery] DateTime? date)
+        {
+            var targetDate = (date ?? DateTime.Today).Date;
+            var nextDate = targetDate.AddDays(1);
+
+            var completedOrders = await _context.Orders
+                .AsNoTracking()
+                .Where(o => o.Status == "Completed" && o.OrderDate >= targetDate && o.OrderDate < nextDate)
+                .Select(o => new { o.OrderId, o.TotalAmount })
+                .ToListAsync();
+
+            var totalOrders = completedOrders.Count;
+            var totalRevenue = completedOrders.Sum(o => o.TotalAmount);
+            var bestSeller = "Chưa có dữ liệu";
+            var bestSellerQuantity = 0;
+
+            if (totalOrders > 0)
+            {
+                var orderIds = completedOrders.Select(o => o.OrderId).ToList();
+                var topProduct = await _context.OrderDetails
+                    .AsNoTracking()
+                    .Where(od => orderIds.Contains(od.OrderId))
+                    .GroupBy(od => od.ProductId)
+                    .Select(g => new
+                    {
+                        ProductId = g.Key,
+                        TotalQuantity = g.Sum(x => x.Quantity)
+                    })
+                    .OrderByDescending(x => x.TotalQuantity)
+                    .ThenBy(x => x.ProductId)
+                    .FirstOrDefaultAsync();
+
+                if (topProduct != null)
+                {
+                    var productName = await _context.Products
+                        .AsNoTracking()
+                        .Where(p => p.ProductId == topProduct.ProductId)
+                        .Select(p => p.ProductName)
+                        .FirstOrDefaultAsync();
+
+                    bestSeller = string.IsNullOrWhiteSpace(productName)
+                        ? $"Sản phẩm #{topProduct.ProductId}"
+                        : productName;
+                    bestSellerQuantity = topProduct.TotalQuantity;
+                }
+            }
+
+            return Ok(new
+            {
+                date = targetDate.ToString("yyyy-MM-dd"),
+                totalOrders,
+                totalRevenue,
+                bestSeller,
+                bestSellerQuantity
+            });
+        }
     }
 
     public class CreateOrderRequestDto

@@ -211,6 +211,7 @@ namespace MiniSupermarket.WinForms
             // FormCustomerManagement
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
+            AutoScroll = true;
             ClientSize = new Size(860, 500);
             Controls.Add(dgvCustomers);
             Controls.Add(btnSearch);

@@ -268,34 +268,55 @@ Sau khi chạy xong, CSDL sẽ có đầy đủ 6 bảng, 5 FK `ON DELETE RESTRI
 
 | Hạng mục | Phạm vi / Môi trường | Kết quả | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| **Build toàn bộ Solution** | `dotnet build Mini-SuperMarket-vohoaian.sln` | **0 Error** | Đã nâng `OpenTelemetry.Exporter.OpenTelemetryProtocol` lên `1.15.3` để vá cảnh báo `NU1902`. Còn 2 warning có sẵn trên `AppHost` Aspire `9.2.1` (`NU1904`/`NU1903`) và 7 warning `CS8669` trong WinForms `*.Designer.cs`. |
-| **Backend Core QA** | DB test `minisupermarketdb_test` (Agent 4) | **59 / 59 PASS** | Kiểm thử Auth, Categories, Customers, Products, validation & phân quyền. |
-| **Orders & POS QA** | DB tạm `minisupermarketdb_test_orders` (Agent 5) | **26 / 26 PASS** | Bao gồm transaction rollback, 2 request đồng thời chống âm kho, anti-spoofing giá/thành tiền, hủy đơn hoàn kho. |
-| **WinForms JSON Contract** | Đối chiếu DTO / JSON API với WinForms (Agent 6) | **Khớp 100%** | Schema request/response tương thích hoàn toàn với Backend. |
-| **WinForms GUI thực tế** | Kiểm thử tương tác thủ công trên Visual Studio | **`NOT TESTED (GUI)`** | Chưa chạy tự động GUI; xem checklist kiểm tra nhanh bên dưới. |
-
-### Checklist tự kiểm tra GUI nhanh trên Visual Studio
-- [ ] Đăng nhập `admin` / `123456` và `cashier` / `123456` tại `FormLogin`.
-- [ ] Kiểm tra nút Xóa / Hủy đơn bị khóa đúng với tài khoản `Cashier` trên các Form quản lý.
-- [ ] Thử CRUD & tìm kiếm trên `FormCategoryManagement`, `FormCustomerManagement`, `FormProductManagement`.
-- [ ] Thực hiện 1 giao dịch thanh toán tại `FormPos` → kiểm tra tồn kho giảm đúng và đơn xuất hiện ở `FormOrderManagement`.
-- [ ] Đăng nhập `Admin` → hủy đơn vừa tạo ở `FormOrderManagement` → xác nhận tồn kho được hoàn lại.
-
-### Các lưu ý tồn đọng (Known Notes)
-- Bản ghi `cashier12` (`UserId = 15`) trong DB seed hiện có `IsActive = 1` do CLR default của cấu hình `HasDefaultValue(true)`.
-- Bản ghi `UserId = 1` trong DB hiện lưu `FullName` là `"Võ Hoài An"`.
-- `OrdersController` hiện **chưa** tự động cộng/trừ `RewardPoints` của khách hàng khi lập hoặc hủy hóa đơn (chờ thống nhất công thức quy đổi điểm).
-- Tên thương hiệu **Mini Family Fresh** chưa được đồng bộ đầy đủ trên tiêu đề của tất cả các Form con trong WinForms.
+| **Build API & WinForms (Lab 4)** | `MiniSupermarket.API` & `MiniSupermarket.WinForms` | **0 Error** | API build `0 Error, 0 Warning`; WinForms build `0 Error` (10 warning `CS8669` trong `*.Designer.cs`). Đã nâng `OpenTelemetry.Exporter.OpenTelemetryProtocol` lên `1.15.3` vá `NU1902`. |
+| **Backend Core QA (Buổi 3)** | DB test `minisupermarketdb_test` | **59 / 59 PASS** | Kiểm thử Auth, Categories, Customers, Products, validation & phân quyền. |
+| **Orders & POS QA (Buổi 3)** | DB tạm `minisupermarketdb_test_orders` | **26 / 26 PASS** | Bao gồm transaction rollback, 2 request đồng thời chống âm kho, anti-spoofing giá/thành tiền, hủy đơn hoàn kho. |
+| **Lab 4 API & RBAC 3 vai trò QA** | DB tạm `minisupermarketdb_lab4_test` | **31 / 31 PASS** | Kiểm thử `UsersController` (tạo `ware01` Warehouse, reset pass, khóa/mở khóa, chặn khóa Admin cuối `409`), `GET /api/products/barcode/{barcode}`, `GET /api/orders/quick-report`, phân quyền `Admin` / `Cashier` / `Warehouse` & hồi quy POS. |
+| **WinForms JSON Contract** | Đối chiếu DTO / JSON API với WinForms | **Khớp 100%** | Schema request/response tương thích hoàn toàn với Backend. |
+| **WinForms GUI thực tế** | Kiểm thử tương tác thủ công trên Visual Studio | **`NOT TESTED (GUI)`** | Môi trường agent không thao tác trực tiếp Windows GUI; xem checklist tự kiểm tra nhanh bên dưới. |
 
 ---
 
-## 10. Hướng dẫn Commit & Push nhánh `buoi-3` bằng Visual Studio
+## 9.1. Kiến trúc Lab 4 – Single-Form Shell (`FormMainShell`) & Phân quyền 3 vai trò
+
+### Cấu trúc `FormMainShell` (1280 × 720, Resizable)
+- **`panelSidebar`** (`Dock = Left`, `Width = 230`, nền `RGB(24, 30, 48)`): Logo **FAMILY FRESH**, 6 nút điều hướng (`btnPOS`, `btnCategory`, `btnProduct`, `btnCustomer`, `btnReports`, `btnUserManage`) đổi màu active `RGB(41, 100, 180)` + nút `btnLogout` ở footer.
+- **`panelTopHeader`** (`Dock = Top`, `Height = 60`, nền trắng): `lblTitle` (tên màn hình hiện tại) & `lblUserInfo` (tài khoản và vai trò).
+- **`panelMainContent`** (`Dock = Fill`, nền `RGB(244, 245, 247)`): Nhúng động Form con (`TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill`), không mở cửa sổ rời rạc bằng `ShowDialog()`.
+
+### Bảng phân quyền RBAC 3 vai trò (2 lớp: Sidebar + Action + Backend `[Authorize]`)
+
+| Chức năng / Form con | Endpoint API chính | Admin | Cashier | Warehouse |
+| :--- | :--- | :---: | :---: | :---: |
+| **Bán hàng POS (`FormPos`)** *(Barcode Enter, Tiền thừa, F9)* | `GET /api/products/barcode/{barcode}`, `POST /api/orders` | Có | Có *(Mặc định)* | Không |
+| **Quản lý nhóm hàng (`FormCategoryManagement`)** | `/api/categories` (`POST/PUT`: Admin, Warehouse; `DELETE`: Admin) | Có *(Mặc định)* | Không | Có |
+| **Quản lý sản phẩm (`FormProductManagement`)** | `/api/products` (`POST/PUT`: Admin, Warehouse; `DELETE`: Admin) | Có | Không | Có *(Mặc định)* |
+| **Quản lý khách hàng (`FormCustomerManagement`)** | `/api/customers` (`GET/POST/PUT`: Admin, Cashier; `DELETE`: Admin) | Có | Có | Không |
+| **Báo cáo nhanh (`FormQuickReport`)** | `GET /api/orders/quick-report?date=yyyy-MM-dd` | Có | Không | Không |
+| **Quản lý người dùng (`FormUserManagement`)** | `/api/users`, `reset-password`, `toggle-lock` | Có | Không | Không |
+
+### Checklist tự kiểm tra GUI nhanh trên Visual Studio (`NOT TESTED (GUI)`)
+- [ ] Khởi chạy đồng thời `MiniSupermarket.API` (`https://localhost:7246`) và `MiniSupermarket.WinForms` bằng `F5`.
+- [ ] Đăng nhập `admin` / `123456` → vào thẳng `FormMainShell`, thấy đủ 6 nút Sidebar, mặc định mở `FormCategoryManagement`.
+- [ ] Mở **Quản lý người dùng** → tạo tài khoản thủ kho `ware01` / `123456` (`Warehouse`), thử đặt lại mật khẩu & khóa/mở khóa.
+- [ ] Mở **Báo cáo doanh thu** → chọn ngày `01/03/2026` → kiểm tra 3 KPI (`2` hóa đơn, `140,000 đ`, *Trà Ô Long Tea+ Plus*).
+- [ ] Đăng xuất → đăng nhập `cashier` / `123456` → Sidebar chỉ còn `POS` & `Khách hàng`, mặc định mở `FormPos`; quét mã `8935001000001` + Enter, nhập tiền khách đưa, bấm `F9` thanh toán.
+- [ ] Đăng xuất → đăng nhập `ware01` / `123456` → Sidebar chỉ còn `Nhóm hàng` & `Sản phẩm`, mặc định mở `FormProductManagement`.
+
+### Các lưu ý tồn đọng (Known Notes)
+- Đã khắc phục `UserId = 1` thành `"Võ Hoài Ân"`, đồng bộ thương hiệu **Siêu thị Mini Family Fresh** trên toàn bộ WinForms & Swagger UI, và cập nhật 15 địa chỉ mới (2 cấp, bỏ Quận) qua Migration `UpdateCustomerAddresses`.
+- `OrdersController` hiện **chưa** tự động cộng/trừ `RewardPoints` của khách hàng khi lập hoặc hủy hóa đơn (chờ thống nhất công thức quy đổi điểm).
+- `Mini-SuperMarket-vohoaian.AppHost` còn 2 cảnh báo Aspire `9.2.1` (`NU1904`/`NU1903`) ngoài phạm vi Lab 4.
+
+---
+
+## 10. Hướng dẫn Commit & Push nhánh `buoi-4` bằng Visual Studio
 
 1. Trong Visual Studio, mở cửa sổ **Git Changes** (`Ctrl + 0, Ctrl + G`).
-2. Kiểm tra nhánh hiện tại ở góc trên/dưới là **`buoi-3`**.
-3. Rà soát danh sách file thay đổi (đảm bảo **không** stage các file chứa JWT Secret, mật khẩu thật, hoặc thư mục tạm `bin/` / `obj/`).
-4. Nhập commit message rõ ràng (ví dụ: `docs: update README for buoi-3 MariaDB, Orders POS and QA status`).
-5. Nhấn **Commit All**, sau đó nhấn **Push** (mũi tên hướng lên ↑) để đẩy lên nhánh `origin/buoi-3`.
+2. Kiểm tra nhánh hiện tại ở góc trên/dưới là **`buoi-4`**.
+3. Rà soát danh sách file thay đổi (đảm bảo **không** stage thư mục tạm `bin/` / `obj/` hay file chứa bí mật production).
+4. Nhập commit message rõ ràng (ví dụ: `feat(lab4): add FormMainShell, 3-role RBAC, UsersController, FormQuickReport and embedded POS`).
+5. Nhấn **Commit All**, sau đó nhấn **Push** (mũi tên hướng lên ↑) để đẩy lên nhánh `origin/buoi-4`.
 
 ---
 

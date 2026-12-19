@@ -7,8 +7,10 @@ namespace MiniSupermarket.WinForms
     public partial class FormPos : Form
     {
         private List<ProductApiDto> _allProducts = new();
+        private List<CustomerLookupItem> _customerOptions = new();
         private readonly BindingList<PosCartItem> _cartItems = new();
         private bool _isCheckingOut = false;
+        private bool _isSyncingCustomer = false;
 
         public FormPos()
         {
@@ -34,6 +36,19 @@ namespace MiniSupermarket.WinForms
             await LoadProductsAsync();
             await LoadCustomersAsync();
             RecalculateTotals();
+            txtBarcode.Focus();
+        }
+
+        private void FormPos_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.F9)
+            {
+                e.Handled = true;
+                if (btnCheckout.Enabled && !_isCheckingOut)
+                {
+                    btnCheckout.PerformClick();
+                }
+            }
         }
 
         private async Task LoadProductsAsync()
@@ -69,6 +84,7 @@ namespace MiniSupermarket.WinForms
 
         private async Task LoadCustomersAsync()
         {
+            _isSyncingCustomer = true;
             try
             {
                 using var client = GetAuthenticatedClient();
@@ -76,31 +92,212 @@ namespace MiniSupermarket.WinForms
                 if (response.IsSuccessStatusCode)
                 {
                     var customers = await response.Content.ReadFromJsonAsync<List<CustomerDto>>() ?? new List<CustomerDto>();
-                    var options = new List<CustomerLookupItem>
+                    _customerOptions = new List<CustomerLookupItem>
                     {
-                        new CustomerLookupItem { CustomerId = null, DisplayName = "Khách vãng lai (Không tích điểm)" }
+                        new CustomerLookupItem
+                        {
+                            CustomerId = null,
+                            CustomerName = "Khách vãng lai",
+                            PhoneNumber = string.Empty,
+                            MembershipRank = string.Empty,
+                            DisplayName = "Khách vãng lai (Không tích điểm)"
+                        }
                     };
-                    options.AddRange(customers.Select(c => new CustomerLookupItem
+                    _customerOptions.AddRange(customers.Select(c => new CustomerLookupItem
                     {
                         CustomerId = c.CustomerId,
+                        CustomerName = c.CustomerName,
+                        PhoneNumber = c.PhoneNumber,
+                        MembershipRank = c.MembershipRank,
                         DisplayName = $"{c.CustomerName} - {c.PhoneNumber} ({c.MembershipRank})"
                     }));
 
-                    cboCustomer.DataSource = null;
-                    cboCustomer.DisplayMember = "DisplayName";
-                    cboCustomer.ValueMember = "CustomerId";
-                    cboCustomer.DataSource = options;
+                    BindCustomerComboBox();
                     cboCustomer.SelectedIndex = 0;
+                    UpdateCustomerNameLabel(cboCustomer.SelectedItem as CustomerLookupItem);
                 }
             }
             catch
             {
                 // Nếu tải khách hàng thất bại vẫn cho phép bán khách vãng lai
-                cboCustomer.DataSource = new List<CustomerLookupItem>
+                _customerOptions = new List<CustomerLookupItem>
                 {
-                    new CustomerLookupItem { CustomerId = null, DisplayName = "Khách vãng lai" }
+                    new CustomerLookupItem
+                    {
+                        CustomerId = null,
+                        CustomerName = "Khách vãng lai",
+                        DisplayName = "Khách vãng lai"
+                    }
                 };
+                BindCustomerComboBox();
+                cboCustomer.SelectedIndex = 0;
+                UpdateCustomerNameLabel(cboCustomer.SelectedItem as CustomerLookupItem);
             }
+            finally
+            {
+                _isSyncingCustomer = false;
+            }
+        }
+
+        private void BindCustomerComboBox()
+        {
+            cboCustomer.DataSource = null;
+            cboCustomer.DisplayMember = "DisplayName";
+            cboCustomer.ValueMember = "CustomerId";
+            cboCustomer.DataSource = new List<CustomerLookupItem>(_customerOptions);
+        }
+
+        private void UpdateCustomerNameLabel(CustomerLookupItem? item)
+        {
+            if (item == null || item.CustomerId == null)
+            {
+                lblCustomerName.Text = "Khách vãng lai";
+                lblCustomerName.ForeColor = Color.DimGray;
+            }
+            else
+            {
+                lblCustomerName.Text = string.IsNullOrWhiteSpace(item.MembershipRank)
+                    ? item.CustomerName
+                    : $"{item.CustomerName} ({item.MembershipRank})";
+                lblCustomerName.ForeColor = Color.DarkGreen;
+            }
+        }
+
+        private async void txtBarcode_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+
+            string barcode = txtBarcode.Text.Trim();
+            if (string.IsNullOrEmpty(barcode)) return;
+
+            try
+            {
+                using var client = GetAuthenticatedClient();
+                var response = await client.GetAsync($"products/barcode/{Uri.EscapeDataString(barcode)}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var product = await response.Content.ReadFromJsonAsync<ProductApiDto>();
+                    if (product != null)
+                    {
+                        if (AddProductToCart(product.ProductId, product.Barcode, product.ProductName, product.Price, product.StockQuantity, 1))
+                        {
+                            txtBarcode.Clear();
+                            txtBarcode.Focus();
+                        }
+                    }
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, $"Không tìm thấy sản phẩm có mã vạch '{barcode}'!");
+                    MessageBox.Show(err, "Quét mã vạch", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtBarcode.SelectAll();
+                    txtBarcode.Focus();
+                }
+            }
+            catch (TaskCanceledException)
+            {
+                MessageBox.Show("Hết thời gian chờ kết nối API (Timeout).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (HttpRequestException)
+            {
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void txtCustomerPhone_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter) return;
+            e.SuppressKeyPress = true;
+            await FindCustomerByPhoneAsync();
+        }
+
+        private async void btnFindCustomer_Click(object sender, EventArgs e)
+        {
+            await FindCustomerByPhoneAsync();
+        }
+
+        private async Task FindCustomerByPhoneAsync()
+        {
+            string phone = txtCustomerPhone.Text.Trim();
+            if (string.IsNullOrEmpty(phone))
+            {
+                _isSyncingCustomer = true;
+                if (cboCustomer.Items.Count > 0) cboCustomer.SelectedIndex = 0;
+                UpdateCustomerNameLabel(cboCustomer.SelectedItem as CustomerLookupItem);
+                _isSyncingCustomer = false;
+                return;
+            }
+
+            try
+            {
+                using var client = GetAuthenticatedClient();
+                var response = await client.GetAsync($"customers/search?keyword={Uri.EscapeDataString(phone)}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var found = await response.Content.ReadFromJsonAsync<List<CustomerDto>>() ?? new List<CustomerDto>();
+                    var matched = found.FirstOrDefault(c => string.Equals(c.PhoneNumber, phone, StringComparison.OrdinalIgnoreCase))
+                                  ?? found.FirstOrDefault();
+
+                    if (matched == null)
+                    {
+                        lblCustomerName.Text = "Không tìm thấy KH!";
+                        lblCustomerName.ForeColor = Color.DarkRed;
+                        _isSyncingCustomer = true;
+                        if (cboCustomer.Items.Count > 0) cboCustomer.SelectedIndex = 0;
+                        _isSyncingCustomer = false;
+                        return;
+                    }
+
+                    _isSyncingCustomer = true;
+                    var existingOption = _customerOptions.FirstOrDefault(x => x.CustomerId == matched.CustomerId);
+                    if (existingOption == null)
+                    {
+                        existingOption = new CustomerLookupItem
+                        {
+                            CustomerId = matched.CustomerId,
+                            CustomerName = matched.CustomerName,
+                            PhoneNumber = matched.PhoneNumber,
+                            MembershipRank = matched.MembershipRank,
+                            DisplayName = $"{matched.CustomerName} - {matched.PhoneNumber} ({matched.MembershipRank})"
+                        };
+                        _customerOptions.Add(existingOption);
+                        BindCustomerComboBox();
+                    }
+
+                    cboCustomer.SelectedValue = matched.CustomerId;
+                    UpdateCustomerNameLabel(existingOption);
+                    _isSyncingCustomer = false;
+                }
+                else
+                {
+                    string err = await ApiClientService.GetFriendlyErrorMessageAsync(response, "Không thể tra cứu khách hàng!");
+                    MessageBox.Show(err, "Tra cứu khách hàng", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (TaskCanceledException)
+            {
+                MessageBox.Show("Hết thời gian chờ kết nối API (Timeout).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (HttpRequestException)
+            {
+                MessageBox.Show("Không thể kết nối đến Backend API (https://localhost:7246).", "Lỗi kết nối", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi hệ thống: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void cboCustomer_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_isSyncingCustomer) return;
+            var selected = cboCustomer.SelectedItem as CustomerLookupItem;
+            UpdateCustomerNameLabel(selected);
         }
 
         private void BindProductsGrid(List<ProductApiDto> products)
@@ -202,42 +399,50 @@ namespace MiniSupermarket.WinForms
             }
 
             int qtyToAdd = (int)nudQuantity.Value;
+            if (AddProductToCart(selected.ProductId, selected.Barcode, selected.ProductName, selected.Price, selected.StockQuantity, qtyToAdd))
+            {
+                nudQuantity.Value = 1;
+            }
+        }
+
+        private bool AddProductToCart(int productId, string barcode, string productName, decimal unitPrice, int stockQuantity, int qtyToAdd)
+        {
             if (qtyToAdd <= 0)
             {
                 MessageBox.Show("Số lượng phải lớn hơn 0!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                return false;
             }
 
-            var existing = _cartItems.FirstOrDefault(x => x.ProductId == selected.ProductId);
+            var existing = _cartItems.FirstOrDefault(x => x.ProductId == productId);
             int currentQtyInCart = existing?.Quantity ?? 0;
-            if (currentQtyInCart + qtyToAdd > selected.StockQuantity)
+            if (currentQtyInCart + qtyToAdd > stockQuantity)
             {
-                MessageBox.Show($"Sản phẩm '{selected.ProductName}' chỉ còn {selected.StockQuantity} trong kho!", "Vượt tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                MessageBox.Show($"Sản phẩm '{productName}' chỉ còn {stockQuantity} trong kho!", "Vượt tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
 
             if (existing != null)
             {
                 existing.Quantity += qtyToAdd;
-                existing.AvailableStock = selected.StockQuantity;
+                existing.AvailableStock = stockQuantity;
                 _cartItems.ResetBindings();
             }
             else
             {
                 _cartItems.Add(new PosCartItem
                 {
-                    ProductId = selected.ProductId,
-                    Barcode = selected.Barcode,
-                    ProductName = selected.ProductName,
-                    UnitPrice = selected.Price,
+                    ProductId = productId,
+                    Barcode = barcode,
+                    ProductName = productName,
+                    UnitPrice = unitPrice,
                     Quantity = qtyToAdd,
-                    AvailableStock = selected.StockQuantity
+                    AvailableStock = stockQuantity
                 });
             }
 
-            nudQuantity.Value = 1;
             FormatCartGrid();
             RecalculateTotals();
+            return true;
         }
 
         private void btnIncreaseQty_Click(object sender, EventArgs e)
@@ -294,6 +499,16 @@ namespace MiniSupermarket.WinForms
             RecalculateTotals();
         }
 
+        private void txtCashReceived_TextChanged(object sender, EventArgs e)
+        {
+            RecalculateTotals();
+        }
+
+        private void cboPaymentMethod_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            RecalculateTotals();
+        }
+
         private void RecalculateTotals()
         {
             decimal subTotal = _cartItems.Sum(x => x.LineTotal);
@@ -309,7 +524,39 @@ namespace MiniSupermarket.WinForms
 
             lblSubTotalValue.Text = $"{subTotal:N0} đ";
             lblDiscountValue.Text = $"{discount:N0} đ";
-            lblTotalValue.Text = $"{total:N0} đ";
+            lblTotalAmount.Text = $"{total:N0} đ";
+
+            UpdateChangeDisplay(total);
+        }
+
+        private void UpdateChangeDisplay(decimal total)
+        {
+            string cashText = txtCashReceived.Text.Trim();
+            if (string.IsNullOrEmpty(cashText))
+            {
+                lblChange.Text = "0 đ";
+                lblChange.ForeColor = Color.DimGray;
+                return;
+            }
+
+            if (!decimal.TryParse(cashText, out decimal cashReceived) || cashReceived < 0m)
+            {
+                lblChange.Text = "Số tiền không hợp lệ!";
+                lblChange.ForeColor = Color.Red;
+                return;
+            }
+
+            if (cashReceived < total)
+            {
+                lblChange.Text = $"Chưa đủ tiền! (Thiếu {(total - cashReceived):N0} đ)";
+                lblChange.ForeColor = Color.Red;
+            }
+            else
+            {
+                decimal change = cashReceived - total;
+                lblChange.Text = $"{change:N0} đ";
+                lblChange.ForeColor = Color.DarkGreen;
+            }
         }
 
         private async void btnCheckout_Click(object sender, EventArgs e)
@@ -337,6 +584,31 @@ namespace MiniSupermarket.WinForms
 
             int? customerId = (cboCustomer.SelectedItem as CustomerLookupItem)?.CustomerId;
             string paymentMethod = cboPaymentMethod.SelectedItem?.ToString() ?? "Tiền mặt";
+            decimal expectedTotal = subTotal - orderDiscount;
+            decimal? cashReceivedAmount = null;
+
+            if (paymentMethod == "Tiền mặt" && !string.IsNullOrWhiteSpace(txtCashReceived.Text))
+            {
+                if (!decimal.TryParse(txtCashReceived.Text.Trim(), out decimal cashReceived) || cashReceived < 0m)
+                {
+                    MessageBox.Show("Số tiền khách đưa không hợp lệ!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtCashReceived.Focus();
+                    return;
+                }
+
+                if (cashReceived < expectedTotal)
+                {
+                    MessageBox.Show(
+                        $"Chưa đủ tiền!\nTiền khách đưa ({cashReceived:N0} đ) nhỏ hơn tổng thanh toán ({expectedTotal:N0} đ).\nThiếu: {(expectedTotal - cashReceived):N0} đ.",
+                        "Chưa đủ tiền thanh toán",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    txtCashReceived.Focus();
+                    return;
+                }
+
+                cashReceivedAmount = cashReceived;
+            }
 
             var payload = new
             {
@@ -376,8 +648,12 @@ namespace MiniSupermarket.WinForms
                     }
                     catch { }
 
+                    string changeLine = cashReceivedAmount.HasValue
+                        ? $"\nTiền khách đưa: {cashReceivedAmount.Value:N0} đ\nTiền thừa trả khách: {(cashReceivedAmount.Value - totalAmount):N0} đ"
+                        : string.Empty;
+
                     MessageBox.Show(
-                        $"Thanh toán thành công!\n\nMã hóa đơn: {orderCode}\nTổng thanh toán: {totalAmount:N0} đ\nPhương thức: {paymentMethod}",
+                        $"Thanh toán thành công!\n\nMã hóa đơn: {orderCode}\nTổng thanh toán: {totalAmount:N0} đ\nPhương thức: {paymentMethod}{changeLine}",
                         "Hóa đơn đã lưu",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
@@ -385,9 +661,15 @@ namespace MiniSupermarket.WinForms
                     // Xóa giỏ hàng và làm mới tồn kho từ MariaDB sau khi lập hóa đơn thành công
                     _cartItems.Clear();
                     txtDiscount.Text = "0";
+                    txtCashReceived.Clear();
+                    txtCustomerPhone.Clear();
+                    _isSyncingCustomer = true;
                     if (cboCustomer.Items.Count > 0) cboCustomer.SelectedIndex = 0;
+                    UpdateCustomerNameLabel(cboCustomer.SelectedItem as CustomerLookupItem);
+                    _isSyncingCustomer = false;
                     RecalculateTotals();
                     await LoadProductsAsync();
+                    txtBarcode.Focus();
                 }
                 else
                 {
@@ -412,7 +694,7 @@ namespace MiniSupermarket.WinForms
             {
                 _isCheckingOut = false;
                 btnCheckout.Enabled = true;
-                btnCheckout.Text = "THANH TOÁN & LẬP HÓA ĐƠN";
+                btnCheckout.Text = "THANH TOÁN & LẬP HÓA ĐƠN (F9)";
             }
         }
     }
@@ -431,6 +713,9 @@ namespace MiniSupermarket.WinForms
     public class CustomerLookupItem
     {
         public int? CustomerId { get; set; }
+        public string CustomerName { get; set; } = string.Empty;
+        public string PhoneNumber { get; set; } = string.Empty;
+        public string MembershipRank { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
     }
 }

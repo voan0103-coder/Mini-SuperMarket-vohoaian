@@ -19,7 +19,13 @@ namespace MiniSupermarket.WinForms
 
         private async void FormProductManagement_Load(object sender, EventArgs e)
         {
-            if (SessionManager.CurrentRole != "Admin")
+            bool canEdit = SessionManager.CurrentRole == "Admin" || SessionManager.CurrentRole == "Warehouse";
+            bool canDelete = SessionManager.CurrentRole == "Admin";
+
+            btnAdd.Enabled = canEdit;
+            btnUpdate.Enabled = canEdit;
+
+            if (!canDelete)
             {
                 btnDelete.Enabled = false;
                 btnDelete.Text = "Xóa (Chỉ Admin)";
@@ -284,6 +290,12 @@ namespace MiniSupermarket.WinForms
 
         private async void btnAdd_Click(object sender, EventArgs e)
         {
+            if (SessionManager.CurrentRole != "Admin" && SessionManager.CurrentRole != "Warehouse")
+            {
+                MessageBox.Show("Chỉ tài khoản Admin hoặc Warehouse mới được phép thêm sản phẩm!", "Phân quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (!TryValidateInputs(out var barcode, out var productName, out var price, out var stock, out var categoryId))
                 return;
 
@@ -324,6 +336,12 @@ namespace MiniSupermarket.WinForms
 
         private async void btnUpdate_Click(object sender, EventArgs e)
         {
+            if (SessionManager.CurrentRole != "Admin" && SessionManager.CurrentRole != "Warehouse")
+            {
+                MessageBox.Show("Chỉ tài khoản Admin hoặc Warehouse mới được phép cập nhật sản phẩm!", "Phân quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrEmpty(txtProductId.Text) || !int.TryParse(txtProductId.Text, out int id))
             {
                 MessageBox.Show("Vui lòng chọn sản phẩm cần sửa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
